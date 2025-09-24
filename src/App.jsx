@@ -1,4 +1,5 @@
 import Quiz from "./components/Quiz";
+import Result from "./components/Result";
 
 function App() {
   return (

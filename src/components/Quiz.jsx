@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { use, useEffect, useState } from "react";
+import Result from "./Result";
 
 const quizData = [
     {
@@ -95,23 +96,75 @@ const Quiz = () => {
 
     const [currentQuestion, setCurrentQuestion] = useState(0);
 
-    const handleOptionClick = (option, index) => {
+    const [isQuizEnded, setIsQuizEnded] = useState(false);
+
+    const [score, setScore] = useState(0);
+
+    const handleSelectedOption = (option, index) => {
+        // tính điểm
+        if (option === quizData[currentQuestion].answer) {
+            setScore((prev) => prev + 1);
+        }
+
         setOptionSelected(option);
 
-        const newUserAnswer = [...userAnswers];
-        newUserAnswer[currentQuestion] = index;
-        setUserAnswers(newUserAnswer);
+        const newUserAnswers = [...userAnswers];
+        newUserAnswers[currentQuestion] = index;
+        setUserAnswers(newUserAnswers);
     };
 
     const goNextQuestion = () => {
-        setCurrentQuestion((prev) => prev + 1);
+        if (currentQuestion === quizData.length - 1) {
+            setIsQuizEnded(true)
+        } else {
+            setCurrentQuestion((prev) => prev + 1);
+        }
     };
 
     const goBackQuestion = () => {
         if (currentQuestion > 0) {
-            setCurrentQuestion(currentQuestion - 1);
-        }
+            setCurrentQuestion((prev) => prev - 1);
+        };
     };
+
+    const restartQuiz = () => {
+        setCurrentQuestion(0);
+        setIsQuizEnded(false);
+        setScore(0);
+        setUserAnswers(Array.from({ length: quizData.length }));
+        setOptionSelected('');
+    };
+
+    const rewatchQuiz = () => {
+        setCurrentQuestion(0);
+        setIsQuizEnded(false);
+    };
+
+    useEffect(() => {
+        const answer = Number(userAnswers[currentQuestion]);
+        const pastOptionSelected = quizData[currentQuestion].options[answer];
+
+        if (answer !== undefined) {
+            setOptionSelected(pastOptionSelected);
+        } else {
+            setOptionSelected('');
+        }
+    }, [currentQuestion, userAnswers]);
+
+    // useEffect(() => {
+    //     if (optionSelected === quizData[currentQuestion].answer) {
+    //         setScore((prev) => prev + 1);
+    //     }
+    // }, [optionSelected])
+
+    if (isQuizEnded) {
+        return <Result
+            score={score}
+            toltalQuestions={quizData.length}
+            restartQuiz={restartQuiz}
+            rewatchQuiz={rewatchQuiz}
+        />;
+    }
 
     return (
         <>
@@ -122,7 +175,7 @@ const Quiz = () => {
                 <button
                     key={index}
                     className={`option ${optionSelected === option ? 'selected' : ''}`}
-                    onClick={() => handleOptionClick(option, index)}
+                    onClick={() => handleSelectedOption(option, index)}
                     disabled={!!optionSelected && optionSelected !== option}
                 >
                     {option}
@@ -131,16 +184,20 @@ const Quiz = () => {
             ))}
 
             {
-                optionSelected === quizData[currentQuestion].answer ? (
+                optionSelected ? optionSelected === quizData[currentQuestion].answer ? (
                     <p className="correct-answer">Câu trả lời chính xác</p>
                 ) : (
                     <p className="incorrect-answer">Câu trả lời chưa chính xác</p>
-                )
+                ) : ''
             }
 
             <div className="nav-buttons">
-                <button onClick={goBackQuestion}>Quay lại</button>
-                <button onClick={goNextQuestion}>Kế tiếp</button>
+                <button onClick={goBackQuestion} disabled={currentQuestion === 0}>
+                    Quay lại Câu trước
+                </button>
+                <button onClick={goNextQuestion} disabled={!optionSelected}>
+                    {currentQuestion === quizData.length - 1 ? 'Hoàn thành' : 'Câu tiếp theo'}
+                </button>
             </div>
         </>
     );
